@@ -1,0 +1,192 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("MECHANIC") // ADMIN | MECHANIC
+  active       Boolean  @default(true) // los registros nuevos esperan aprobación del admin
+  sessionVersion Int    @default(0) // al subirlo se cierran las sesiones abiertas de este usuario
+  createdAt    DateTime @default(now())
+  orders       WorkOrder[]
+  payments     Payment[]
+}
+
+model Customer {
+  id        String    @id @default(cuid())
+  name      String
+  idNumber  String?   @unique // cédula
+  phone     String
+  email     String?
+  notes     String?
+  createdAt DateTime  @default(now())
+  vehicles  Vehicle[]
+}
+
+model Vehicle {
+  id         String   @id @default(cuid())
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  plate      String   @unique
+  brand      String
+  model      String
+  year       Int
+  color      String?
+  notes      String?
+  createdAt  DateTime @default(now())
+  orders     WorkOrder[]
+  reminders  Reminder[]
+  appointments Appointment[]
+
+  @@index([customerId])
+}
+
+model WorkOrder {
+  id          String          @id @default(cuid())
+  number      Int             @unique
+  vehicleId   String
+  vehicle     Vehicle         @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  mechanicId  String?
+  mechanic    User?           @relation(fields: [mechanicId], references: [id], onDelete: SetNull)
+  status      String          @default("PENDING") // PENDING | IN_PROGRESS | READY | DELIVERED
+  complaint   String
+  mileage     Int?
+  notes       String?
+  createdAt   DateTime        @default(now())
+  completedAt DateTime?
+  items       WorkOrderItem[]
+  photos      OrderPhoto[]
+  payments    Payment[]
+  reminders   Reminder[]
+  appointment Appointment?
+
+  @@index([vehicleId])
+  @@index([status])
+}
+
+model WorkOrderItem {
+  id          String    @id @default(cuid())
+  orderId     String
+  order       WorkOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  description String
+  quantity    Int       @default(1)
+  unitPrice   Float
+  partId      String?
+  part        Part?     @relation(fields: [partId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+}
+
+model Part {
+  id        String          @id @default(cuid())
+  code      String          @unique
+  name      String
+  cost      Float           @default(0)
+  price     Float
+  stock     Int             @default(0)
+  minStock  Int             @default(0)
+  createdAt DateTime        @default(now())
+  items     WorkOrderItem[]
+}
+
+model OrderPhoto {
+  id        String    @id @default(cuid())
+  orderId   String
+  order     WorkOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  mime      String
+  size      Int
+  createdAt DateTime  @default(now())
+
+  @@index([orderId])
+}
+
+model Payment {
+  id          String    @id @default(cuid())
+  orderId     String
+  // Restrict: una orden con pagos no se puede borrar por accidente (el dinero cobrado no se pierde)
+  order       WorkOrder @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  amount      Float
+  method      String // CASH | CARD | TRANSFER | OTHER
+  note        String?
+  createdAt   DateTime  @default(now())
+  createdById String?
+  createdBy   User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([createdAt])
+}
+
+// Próximo servicio de un vehículo: por fecha, por kilometraje, o ambos (vence con lo que ocurra primero)
+model Reminder {
+  id         String     @id @default(cuid())
+  vehicleId  String
+  vehicle    Vehicle    @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  orderId    String?
+  order      WorkOrder? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  title      String
+  dueDate    DateTime?
+  dueMileage Int?
+  doneAt     DateTime?
+  createdAt  DateTime   @default(now())
+
+  @@index([vehicleId])
+  @@index([doneAt, dueDate])
+}
+
+// Quién hizo qué: acciones sensibles (borrados, pagos, roles, contraseñas, respaldos)
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  userName  String
+  action    String
+  detail    String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+// Intentos de inicio de sesión fallidos, para bloquear fuerza bruta
+model LoginFailure {
+  id        String   @id @default(cuid())
+  email     String
+  createdAt DateTime @default(now())
+
+  @@index([email, createdAt])
+}
+
+// Cita en el taller. Al llegar el cliente se convierte en orden de trabajo (orderId).
+model Appointment {
+  id          String     @id @default(cuid())
+  vehicleId   String
+  vehicle     Vehicle    @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  startsAt    DateTime
+  durationMin Int        @default(60)
+  reason      String
+  notes       String?
+  status      String     @default("SCHEDULED") // SCHEDULED | ARRIVED | CANCELLED | NO_SHOW
+  orderId     String?    @unique
+  order       WorkOrder? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  createdAt   DateTime   @default(now())
+
+  @@index([startsAt])
+  @@index([vehicleId])
+}
+
+// Catálogo de servicios con precio fijo (cambio de aceite, alineación…) para agregar a una orden con un toque
+model Service {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  price     Float
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
