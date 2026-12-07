@@ -47,7 +47,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           <Link href="/orders" className="text-accent text-sm inline-block py-2 pr-4 -my-1">‹ Órdenes</Link>
           <h1 className="text-2xl sm:text-3xl font-semibold mt-1">Orden #{o.number}</h1>
           <p className="text-muted">
-            <Link href={`/customers/${o.vehicle.customerId}`} className="text-accent">{o.vehicle.customer.name}</Link>
+            <Link href={`/customers/${o.vehicle.customerId}`} className="text-accent inline-block py-1.5 -my-1.5">{o.vehicle.customer.name}</Link>
             {" · "}{o.vehicle.brand} {o.vehicle.model} {o.vehicle.year} · <span className="font-mono">{o.vehicle.plate}</span>
           </p>
         </div>
@@ -152,7 +152,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           </div>
         ))}
         <ReminderForm action={addReminder.bind(null, o.id)} suggestions={services.map((s) => s.name)} />
-        <p className="px-5 pb-4 text-sm"><Link href={`/vehicles/${o.vehicleId}`} className="text-accent">Ver historial del vehículo ›</Link></p>
+        <p className="px-5 pb-2 text-sm"><Link href={`/vehicles/${o.vehicleId}`} className="text-accent inline-block py-2">Ver historial del vehículo ›</Link></p>
       </section>
 
       <section className="space-y-2">
