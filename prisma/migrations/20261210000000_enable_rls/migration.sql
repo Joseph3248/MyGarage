@@ -1,0 +1,17 @@
+-- Segunda barrera: con RLS activo y sin politicas, las claves publicas de Supabase no ven ninguna fila.
+-- La app se conecta como el dueno de las tablas, que no esta sujeto a RLS.
+-- Toda tabla nueva debe activar RLS en su propia migracion.
+ALTER TABLE "User" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Customer" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Vehicle" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "WorkOrder" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "WorkOrderItem" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Part" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "OrderPhoto" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Payment" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Reminder" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "AuditLog" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "LoginFailure" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Appointment" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Service" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS "_prisma_migrations" ENABLE ROW LEVEL SECURITY;
