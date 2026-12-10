@@ -15,6 +15,11 @@ PDF por WhatsApp y fotos. Next.js + Prisma + **Postgres (Supabase)** + Auth.js. 
 
 **El primer usuario registrado es administrador**; los siguientes quedan pendientes hasta que el admin los apruebe en /users.
 
+## Contraseñas olvidadas
+- **Un usuario:** el admin pulsa *Restablecer contraseña* en /users y le entrega la temporal.
+- **El administrador:** en tu computadora, con el `.env` completo, ejecuta `npm run admin:reset`
+  (si hay varios admins: `npm run admin:reset -- correo@ejemplo.com`).
+
 ## Despliegue
 1. **Supabase**: crea un proyecto; copia las cadenas de conexión (pooler `6543` → `DATABASE_URL`, directa `5432` → `DIRECT_URL`),
    la URL del proyecto y la `service_role key`. En *Storage* crea un bucket **privado** llamado `photos`.

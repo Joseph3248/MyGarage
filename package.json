@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "postinstall": "prisma generate",
-    "db:deploy": "prisma migrate deploy"
+    "db:deploy": "prisma migrate deploy",
+    "admin:reset": "node scripts/reset-admin.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
